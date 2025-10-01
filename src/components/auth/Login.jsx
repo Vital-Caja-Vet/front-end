@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,35 +8,104 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Heart } from 'lucide-react';
 
 const Login = () => {
-  const [email, setEmail] = useState('');
+  const [mode, setMode] = useState('login');
+  const [loginField, setLoginField] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, register, sendRecoveryEmail, validateRecoveryCode, recoveryPassword } = useAuth();
 
-  const handleSubmit = async (e) => {
+  const [reg, setReg] = useState({ name: '', username: '', email: '', phone_number: '', password: '', confirm_password: '' });
+  const [recoveryStep, setRecoveryStep] = useState('start');
+  const [recovery, setRecovery] = useState({ email: '', code: '', new_password: '', confirm_new_password: '' });
+
+  const handleSubmitLogin = async (e) => {
     e.preventDefault();
-    setError('');
-    setLoading(true);
-
-    const result = await login(email, password);
-    
-    if (!result.success) {
-      setError(result.error);
-    }
-    
+    setError(''); setSuccess(''); setLoading(true);
+    const result = await login(loginField, password);
+    if (!result.success) setError(result.error);
     setLoading(false);
   };
 
-  const demoCredentials = [
-    { email: 'admin@vitalcaja.com', password: 'admin123', role: 'Administrador' },
-    { email: 'vet@vitalcaja.com', password: 'vet123', role: 'Veterinário' },
-    { email: 'atendente@vitalcaja.com', password: 'atendente123', role: 'Atendente' }
-  ];
+  const handleSubmitRegister = async (e) => {
+    e.preventDefault();
+    setError(''); setSuccess(''); setLoading(true);
+    try {
+      await register(reg);
+      setSuccess('Conta criada com sucesso! Você já pode fazer login.');
+      setMode('login');
+    } catch (err) {
+      setError(err?.response?.data?.detail || 'Falha ao registrar. Verifique os dados.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const fillCredentials = (credentials) => {
-    setEmail(credentials.email);
-    setPassword(credentials.password);
+  const handleSendRecoveryEmail = async (e) => {
+    e.preventDefault();
+    setError(''); setSuccess(''); setLoading(true);
+    try {
+      await sendRecoveryEmail({ email: recovery.email });
+      setSuccess('E-mail enviado! Verifique sua caixa de entrada.');
+      setRecoveryStep('validate');
+    } catch (err) {
+      const msg = err?.response?.status === 409 ? 'E-mail inválido. Verifique seu E-mail.' : 'Falha ao enviar E-mail.';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleValidateCode = async (e) => {
+    e.preventDefault();
+    setError(''); setSuccess(''); setLoading(true);
+    try {
+      const res = await validateRecoveryCode({ email: recovery.email, code: recovery.code });
+      const recToken = typeof res === 'string' ? res : (res?.temporary_token ?? res?.token ?? res?.access ?? res?.key ?? null);
+      if (!recToken) {
+        setError('Não foi possível obter o token temporário. Tente novamente.');
+        return;
+      }
+      try {
+        localStorage.setItem('recovery_token', recToken);
+      } catch (error) {
+        console.error('Erro ao salvar token de recuperação:', error);
+      }
+      setRecoveryStep('reset');
+    } catch (error) {
+      console.error('Erro ao validar código de recuperação:', error);
+      setError('Código inválido e/ou expirado.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRecoveryPassword = async (e) => {
+    e.preventDefault();
+    setError(''); setSuccess(''); setLoading(true);
+    try {
+      await recoveryPassword({
+        code: recovery.code,
+        new_password: recovery.new_password,
+        confirm_new_password: recovery.confirm_new_password,
+      });
+      setSuccess('Senha redefinida com sucesso! Faça login.');
+      try {
+        localStorage.removeItem('recovery_token');
+        localStorage.removeItem('recovery_token_expires');
+      } catch (error) {
+        console.error('Erro ao remover tokens:', error);
+      }
+      setMode('login');
+    } catch (err) {
+      const s = err?.response?.status;
+      if (s === 401) setError('Token inválido ou ausente.');
+      else if (s === 403) setError('Sem permissão. Código inválido.');
+      else setError('Falha ao redefinir a senha.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -45,90 +114,366 @@ const Login = () => {
         <div className="text-center">
           <div className="flex items-center justify-center mb-4">
             <Heart className="h-12 w-12 text-green-600 mr-2" />
-            <h1 className="text-3xl font-bold text-gray-900">Vital Cajá Pet</h1>
+            <h1 className="text-3xl font-bold text-gray-900">Vital Caja Vet</h1>
           </div>
           <p className="text-gray-600">Sistema de Gestão Veterinária</p>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Entrar no Sistema</CardTitle>
-            <CardDescription>
-              Digite suas credenciais para acessar o sistema
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  required
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="password">Senha</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Sua senha"
-                  required
-                />
-              </div>
+        {mode === 'login' && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Entrar no Sistema</CardTitle>
+              <CardDescription>Use seu E-mail/usuário e senha</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmitLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="login">E-mail ou usuário</Label>
+                  <Input
+                    id="login"
+                    type="text"
+                    value={loginField}
+                    onChange={(e) => setLoginField(e.target.value)}
+                    placeholder="seu@email.com"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Senha</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                {success && (
+                  <Alert>
+                    <AlertDescription>{success}</AlertDescription>
+                  </Alert>
+                )}
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    className="text-sm text-gray-700 hover:underline"
+                    onClick={() => setMode('register')}
+                  >
+                    Criar conta
+                  </button>
+                  <button
+                    type="button"
+                    className="text-sm text-gray-700 hover:underline"
+                    onClick={() => setMode('recovery')}
+                  >
+                    Esqueci minha senha
+                  </button>
+                </div>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Entrando...
+                    </>
+                  ) : (
+                    'Entrar'
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
 
-              {error && (
-                <Alert variant="destructive">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
+        {mode === 'register' && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Criar conta</CardTitle>
+              <CardDescription>Preencha seus dados para cadastrar</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmitRegister} className="space-y-3">
+                <div className="grid grid-cols-1 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="reg_name">Nome</Label>
+                    <Input
+                      id="reg_name"
+                      value={reg.name}
+                      onChange={(e) => setReg({ ...reg, name: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="reg_username">Usuário</Label>
+                    <Input
+                      id="reg_username"
+                      value={reg.username}
+                      onChange={(e) => setReg({ ...reg, username: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="reg_email">E-mail</Label>
+                    <Input
+                      id="reg_email"
+                      type="email"
+                      value={reg.email}
+                      onChange={(e) => setReg({ ...reg, email: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="reg_phone">Telefone</Label>
+                    <Input
+                      id="reg_phone"
+                      value={reg.phone_number}
+                      onChange={(e) => setReg({ ...reg, phone_number: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="reg_pass">Senha</Label>
+                    <Input
+                      id="reg_pass"
+                      type="password"
+                      value={reg.password}
+                      onChange={(e) => setReg({ ...reg, password: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="reg_conf">Confirmar senha</Label>
+                    <Input
+                      id="reg_conf"
+                      type="password"
+                      value={reg.confirm_password}
+                      onChange={(e) => setReg({ ...reg, confirm_password: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                {success && (
+                  <Alert>
+                    <AlertDescription>{success}</AlertDescription>
+                  </Alert>
+                )}
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    className="text-sm text-gray-700 hover:underline"
+                    onClick={() => setMode('login')}
+                  >
+                    Voltar ao login
+                  </button>
+                </div>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Salvando...
+                    </>
+                  ) : (
+                    'Cadastrar'
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
+
+        {mode === 'recovery' && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Recuperar Senha</CardTitle>
+              <CardDescription>
+                {recoveryStep === 'start' && '1) Digite seu E-mail para receber um código.'}
+                {recoveryStep === 'validate' && '2) Digite o código recebido para validar e obter o token.'}
+                {recoveryStep === 'reset' && '3) Informe o código e a nova senha para concluir.'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {recoveryStep === 'start' && (
+                <form onSubmit={handleSendRecoveryEmail} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="rec_email">E-mail</Label>
+                    <Input
+                      id="rec_email"
+                      type="email"
+                      value={recovery.email}
+                      onChange={(e) => setRecovery({ ...recovery, email: e.target.value })}
+                      required
+                    />
+                  </div>
+                  {error && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
+                  {success && (
+                    <Alert>
+                      <AlertDescription>{success}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      className="text-sm text-gray-700 hover:underline"
+                      onClick={() => setMode('login')}
+                    >
+                      Voltar ao login
+                    </button>
+                  </div>
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Enviando...
+                      </>
+                    ) : (
+                      'Enviar E-mail'
+                    )}
+                  </Button>
+                </form>
               )}
 
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Entrando...
-                  </>
-                ) : (
-                  'Entrar'
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+              {recoveryStep === 'validate' && (
+                <form onSubmit={handleValidateCode} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="val_email">E-mail</Label>
+                    <Input
+                      id="val_email"
+                      type="email"
+                      value={recovery.email}
+                      onChange={(e) => setRecovery({ ...recovery, email: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="code">Código (6 dígitos)</Label>
+                    <Input
+                      id="code"
+                      maxLength={6}
+                      value={recovery.code}
+                      onChange={(e) => setRecovery({ ...recovery, code: e.target.value })}
+                      required
+                    />
+                  </div>
+                  {error && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
+                  {success && (
+                    <Alert>
+                      <AlertDescription>{success}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      className="text-sm text-gray-700 hover:underline"
+                      onClick={() => setMode('login')}
+                    >
+                      Voltar ao login
+                    </button>
+                    <button
+                      type="button"
+                      className="text-sm text-green-700 hover:underline"
+                      onClick={() => setRecoveryStep('start')}
+                    >
+                      Não recebeu o E-mail?
+                    </button>
+                  </div>
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Validando...
+                      </>
+                    ) : (
+                      'Validar código'
+                    )}
+                  </Button>
+                </form>
+              )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Credenciais de Demonstração</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {demoCredentials.map((cred, index) => (
-              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                <div>
-                  <p className="text-sm font-medium">{cred.role}</p>
-                  <p className="text-xs text-gray-600">{cred.email}</p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fillCredentials(cred)}
-                >
-                  Usar
-                </Button>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+              {recoveryStep === 'reset' && (
+                <form onSubmit={handleRecoveryPassword} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="code2">Código (6 dígitos)</Label>
+                    <Input
+                      id="code2"
+                      maxLength={6}
+                      value={recovery.code}
+                      onChange={(e) => setRecovery({ ...recovery, code: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new_pass">Nova senha</Label>
+                    <Input
+                      id="new_pass"
+                      type="password"
+                      value={recovery.new_password}
+                      onChange={(e) => setRecovery({ ...recovery, new_password: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="conf_pass">Confirmar nova senha</Label>
+                    <Input
+                      id="conf_pass"
+                      type="password"
+                      value={recovery.confirm_new_password}
+                      onChange={(e) => setRecovery({ ...recovery, confirm_new_password: e.target.value })}
+                      required
+                    />
+                  </div>
+                  {error && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
+                  {success && (
+                    <Alert>
+                      <AlertDescription>{success}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      className="text-sm text-gray-700 hover:underline"
+                      onClick={() => setMode('login')}
+                    >
+                      Voltar ao login
+                    </button>
+                  </div>
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Salvando...
+                      </>
+                    ) : (
+                      'Redefinir senha'
+                    )}
+                  </Button>
+                </form>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
 };
 
 export default Login;
-

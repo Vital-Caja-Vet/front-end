@@ -1,39 +1,44 @@
 import axios from 'axios';
 
-// Configuração base da API
-const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:3000/api',
-  timeout: 10000,
-});
+const RAW_AUTH_BASE = import.meta.env.VITE_AUTH_API_URL || '';
+const AUTH_BASE = RAW_AUTH_BASE ? String(RAW_AUTH_BASE).replace(/\/$/, '') : '';
+const DEV_PROXY_BASE = '/auth-api';
 
-// Interceptador para adicionar o token JWT nas requisições
+if (!AUTH_BASE) {
+  console.error('[ENV] Variável obrigatória ausente: VITE_AUTH_API_URL');
+}
+
+const isDev = !!import.meta.env.DEV;
+const hasViteEnv = !!import.meta.env.VITE_AUTH_API_URL;
+const baseURL = isDev && hasViteEnv ? DEV_PROXY_BASE : AUTH_BASE;
+if (isDev) {
+  console.info('[AUTH_BASE]', AUTH_BASE || '(empty)');
+  console.info('[AUTH_API baseURL used]', baseURL || '(empty)');
+}
+
+const api = axios.create({ baseURL, timeout: 15000 });
+
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      config.headers.Authorization = token;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Interceptador para tratar respostas e erros
 api.interceptors.response.use(
-  (response) => {
-    return response;
-  },
+  (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Token expirado ou inválido
-      localStorage.removeItem('token');
-      window.location.href = '/login';
+      try { localStorage.removeItem('token'); } catch (error) {
+        console.error('Erro ao remover token do localStorage:', error);
+      }
     }
     return Promise.reject(error);
   }
 );
 
 export default api;
-

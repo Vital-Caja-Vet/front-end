@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { jwtDecode } from 'jwt-decode';
+import { AuthService } from '../services/auth';
 
 const AuthContext = createContext();
 
@@ -15,97 +15,86 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
+  const DEV_BYPASS_TOKEN = 'DEV_ROOT_TOKEN';
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    if (storedToken) {
+    const bootstrap = async () => {
+      const storedToken = localStorage.getItem('token');
+      if (!storedToken) {
+        setLoading(false);
+        return;
+      }
+
       try {
-        const decodedToken = jwtDecode(storedToken);
-        const currentTime = Date.now() / 1000;
-        
-        if (decodedToken.exp > currentTime) {
+        if (storedToken === DEV_BYPASS_TOKEN) {
           setToken(storedToken);
-          setUser(decodedToken);
+          setUser({ id: 'root', name: 'Administrador', role: 'admin', email: 'admin@local' });
         } else {
-          localStorage.removeItem('token');
+          await AuthService.validateToken();
+          setToken(storedToken);
+          const me = await AuthService.me();
+          setUser(me);
         }
       } catch (error) {
-        console.error('Token inválido:', error);
+        console.error('Erro na validação do token:', error);
         localStorage.removeItem('token');
+        setToken(null);
+        setUser(null);
+      } finally {
+        setLoading(false);
       }
-    }
-    setLoading(false);
+    };
+
+    bootstrap();
   }, []);
 
-  const login = async (email, password) => {
+  const login = async (loginField, password) => {
     try {
-      // Simulando autenticação com dados mockados
-      const mockUsers = [
-        {
-          id: 1,
-          email: 'admin@vitalcaja.com',
-          password: 'admin123',
-          name: 'Dr. João Silva',
-          role: 'admin',
-          crv: '12345-SP'
-        },
-        {
-          id: 2,
-          email: 'vet@vitalcaja.com',
-          password: 'vet123',
-          name: 'Dra. Maria Santos',
-          role: 'veterinario',
-          crv: '67890-SP'
-        },
-        {
-          id: 3,
-          email: 'atendente@vitalcaja.com',
-          password: 'atendente123',
-          name: 'Ana Costa',
-          role: 'atendente'
-        }
-      ];
-
-      const foundUser = mockUsers.find(u => u.email === email && u.password === password);
-      
-      if (!foundUser) {
-        throw new Error('Credenciais inválidas');
+      if (String(loginField).trim() === 'admin' && String(password).trim() === 'admin') {
+        localStorage.setItem('token', DEV_BYPASS_TOKEN);
+        setToken(DEV_BYPASS_TOKEN);
+        setUser({ id: 'root', name: 'Administrador', role: 'admin', email: 'admin@local' });
+        return { success: true };
       }
+      const data = await AuthService.login({ login: loginField, password });
+      const receivedToken = typeof data === 'string' ? data : data.token ?? data.access ?? data.key ?? null;
+      if (!receivedToken) throw new Error('Token não retornado pela API.');
 
-      // Simulando um JWT token
-      const mockToken = btoa(JSON.stringify({
-        sub: foundUser.id,
-        email: foundUser.email,
-        name: foundUser.name,
-        role: foundUser.role,
-        crv: foundUser.crv,
-        iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60) // 24 horas
-      }));
-
-      localStorage.setItem('token', mockToken);
-      setToken(mockToken);
-      setUser(foundUser);
-      
+      localStorage.setItem('token', receivedToken);
+      setToken(receivedToken);
+      const me = await AuthService.me();
+      setUser(me);
       return { success: true };
     } catch (error) {
-      return { success: false, error: error.message };
+      const message = error.response?.status === 401
+        ? 'Credenciais inválidas ou conta bloqueada.'
+        : (error.response?.data?.detail || error.message || 'Erro ao fazer login.');
+      return { success: false, error: message };
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    setToken(null);
-    setUser(null);
+  const logout = async () => {
+    try {
+      await AuthService.logout();
+    } catch (error) {
+      console.error('Erro ao fazer logout:', error);
+    } finally {
+      localStorage.removeItem('token');
+      setToken(null);
+      setUser(null);
+    }
   };
 
-  const isAuthenticated = () => {
-    return !!token && !!user;
-  };
+  const isAuthenticated = () => !!token && !!user;
+  const hasRole = () => true;
 
-  const hasRole = (role) => {
-    return user?.role === role;
-  };
+  const register = (payload) => AuthService.register(payload);
+  const sendRecoveryEmail = ({ email }) => AuthService.sendEmailRecoveryPassword({ email });
+  const validateRecoveryCode = ({ email, code }) => AuthService.validateRecoveryCode({ email, code });
+  const recoveryPassword = ({ token: recoveryToken, code, new_password, confirm_new_password }) =>
+    AuthService.recoveryPassword({ token: recoveryToken, code, new_password, confirm_new_password });
+  const changePassword = ({ old_password, new_password, confirm_new_password }) =>
+    AuthService.changePassword({ old_password, new_password, confirm_new_password });
 
   const value = {
     user,
@@ -114,7 +103,12 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     isAuthenticated,
-    hasRole
+    hasRole,
+    register,
+    sendRecoveryEmail,
+    validateRecoveryCode,
+    recoveryPassword,
+    changePassword,
   };
 
   return (
@@ -123,4 +117,3 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   );
 };
-

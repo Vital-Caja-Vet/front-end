@@ -1,269 +1,369 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Calendar, 
-  Clock, 
-  Plus, 
-  Search, 
-  Eye, 
-  Edit, 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Plus,
+  Search,
+  Eye,
+  Edit,
   X,
+  Trash,
   PawPrint,
   User,
-  Stethoscope
+  Stethoscope,
+  Syringe,
 } from 'lucide-react';
-import { mockAppointments } from '../../data/mockData';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { format, parseISO } from 'date-fns';
+import { AgendamentoService } from '@/services/msAgendamento';
+import { ProntuarioService } from '@/services/msProntuario';
+import AppointmentForm from './AppointmentForm';
+import VaccineApplicationForm from '@/components/vaccines/VaccineApplicationForm';
+
+const statusBadge = (status) => {
+  switch (status) {
+    case 'AGENDADA':
+      return 'bg-blue-100 text-blue-800';
+    case 'REALIZADA':
+      return 'bg-gray-100 text-gray-800';
+    case 'CANCELADA':
+      return 'bg-red-100 text-red-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
+  }
+};
+
+const typeBadge = (tipo) => (tipo === 'EMERGENCIA' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800');
+
+const mapAppointment = (raw, animals, vets) => {
+  const animal = animals?.[raw.animalId] || {};
+  const vet = vets?.[raw.veterinarioId] || {};
+  const date = raw.dataHora ? parseISO(raw.dataHora) : null;
+
+  return {
+    id: raw.id,
+    raw,
+    date,
+    dataHora: raw.dataHora,
+    timeLabel: date ? format(date, 'HH:mm') : '-',
+    dateLabel: date ? format(date, 'dd/MM/yyyy') : '-',
+    status: raw.status || 'AGENDADA',
+    tipo: raw.tipo || 'ROTINA',
+    animalId: raw.animalId,
+    animalName: animal.nome || animal.name || `Animal #${raw.animalId}`,
+    tutorName: animal.nome_tutor || animal?.owner?.name || '-',
+    veterinarianId: raw.veterinarioId,
+    veterinarianName: vet.nome || `Veterinário #${raw.veterinarioId}`,
+  };
+};
+
+const buildFormData = (appointment) => ({
+  id: appointment.id,
+  animalId: appointment.animalId,
+  animalNomeTutor: `${appointment.animalName}${appointment.tutorName ? ` - ${appointment.tutorName}` : ''}`,
+  veterinarioId: appointment.veterinarianId,
+  veterinarioNome: appointment.veterinarianName,
+  dataHora: appointment.dataHora,
+  tipo: appointment.tipo,
+});
 
 const AppointmentsSection = () => {
+  const [appointments, setAppointments] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [appointments] = useState(mockAppointments);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [loading, setLoading] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formData, setFormData] = useState(null);
+  const [viewing, setViewing] = useState(null);
+  const [applyOpen, setApplyOpen] = useState(false);
+  const [applyFor, setApplyFor] = useState(null);
 
-  const filteredAppointments = appointments.filter(appointment =>
-    appointment.animal.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    appointment.owner.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    appointment.veterinarian.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    appointment.type.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [consultas, animais, veterinarios] = await Promise.all([
+        AgendamentoService.listarTodas(),
+        ProntuarioService.listAnimais(),
+        AgendamentoService.veterinarios(),
+      ]);
 
-  const todayAppointments = filteredAppointments.filter(
-    appointment => appointment.date === selectedDate
-  );
+      const animalMap = Array.isArray(animais)
+        ? animais.reduce((acc, item) => {
+            acc[item.id] = item;
+            return acc;
+          }, {})
+        : {};
+      const vetMap = Array.isArray(veterinarios)
+        ? veterinarios.reduce((acc, item) => {
+            acc[item.id] = item;
+            return acc;
+          }, {})
+        : {};
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Agendada':
-        return 'bg-blue-100 text-blue-800';
-      case 'Confirmada':
-        return 'bg-green-100 text-green-800';
-      case 'Em Andamento':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'Realizada':
-        return 'bg-gray-100 text-gray-800';
-      case 'Cancelada':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
+      const mapped = Array.isArray(consultas)
+        ? consultas.map((c) => mapAppointment(c, animalMap, vetMap))
+        : [];
+
+      setAppointments(mapped);
+    } catch (error) {
+      console.error(error);
+      setAppointments([]);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getTypeColor = (type) => {
-    switch (type) {
-      case 'Emergência':
-        return 'bg-red-100 text-red-800';
-      case 'Cirurgia':
-        return 'bg-purple-100 text-purple-800';
-      case 'Vacinação':
-        return 'bg-green-100 text-green-800';
-      default:
-        return 'bg-blue-100 text-blue-800';
+  useEffect(() => {
+    load();
+  }, []);
+
+  const filteredAppointments = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return appointments;
+    return appointments.filter((appointment) => {
+      const searchBlob = [
+        appointment.animalName,
+        appointment.tutorName,
+        appointment.veterinarianName,
+        appointment.tipo,
+        appointment.status,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return searchBlob.includes(term);
+    });
+  }, [appointments, searchTerm]);
+
+  const openCreateForm = () => {
+    setFormData(null);
+    setFormOpen(true);
+  };
+
+  const openEditForm = (appointment) => {
+    setFormData(buildFormData(appointment));
+    setFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setFormData(null);
+  };
+
+
+  const handleSaved = async () => {
+    closeForm();
+    await load();
+  };
+
+  const handleCancelAppointment = async (appointment) => {
+    if (!appointment?.id) return;
+    const confirmed = window.confirm('Excluir esta consulta?');
+    if (!confirmed) return;
+    try {
+      await AgendamentoService.cancelar(appointment.id);
+      await load();
+    } catch (error) {
+      alert(error?.response?.data?.message || error?.message || 'Nao foi possivel excluir a consulta');
     }
   };
 
-  const formatTime = (time) => {
-    return time;
-  };
-
-  const formatDate = (dateString) => {
-    return format(new Date(dateString), 'dd/MM/yyyy', { locale: ptBR });
-  };
+  const appointmentsCountLabel = loading
+    ? 'Carregando...'
+    : `${filteredAppointments.length} consulta(s)`;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Agendamento de Consultas</h2>
-          <p className="text-gray-600">Gerencie as consultas e procedimentos</p>
+          <p className="text-gray-600">Visualize e gerencie todas as consultas.</p>
         </div>
-        <Button className="bg-green-600 hover:bg-green-700">
-          <Plus className="mr-2 h-4 w-4" />
-          Nova Consulta
-        </Button>
-      </div>
-
-      <Tabs defaultValue="today" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="today">Hoje</TabsTrigger>
-          <TabsTrigger value="calendar">Calendário</TabsTrigger>
-          <TabsTrigger value="all">Todas</TabsTrigger>
-        </TabsList>
-
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <Input
-              placeholder="Buscar consultas..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Buscar por animal, tutor ou veterinario"
+              className="pl-9"
             />
           </div>
-          <Input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="max-w-xs"
-          />
+          <Button onClick={openCreateForm} className="bg-green-600 hover:bg-green-700">
+            <Plus className="mr-2 h-4 w-4" /> Nova consulta
+          </Button>
         </div>
+      </div>
 
-        <TabsContent value="today" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Calendar className="mr-2 h-5 w-5" />
-                Consultas de {formatDate(selectedDate)}
-              </CardTitle>
-              <CardDescription>
-                {todayAppointments.length} consulta(s) agendada(s)
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {todayAppointments.length > 0 ? (
-                <div className="space-y-4">
-                  {todayAppointments.map((appointment) => (
-                    <div key={appointment.id} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center space-x-3">
-                          <div className="flex items-center space-x-2">
-                            <Clock className="h-4 w-4 text-gray-500" />
-                            <span className="font-semibold text-lg">{formatTime(appointment.time)}</span>
-                          </div>
-                          <Badge className={getStatusColor(appointment.status)}>
-                            {appointment.status}
-                          </Badge>
-                          <Badge variant="outline" className={getTypeColor(appointment.type)}>
-                            {appointment.type}
-                          </Badge>
-                        </div>
-                        <div className="flex space-x-2">
-                          <Button variant="outline" size="sm">
-                            <Eye className="h-3 w-3" />
-                          </Button>
-                          <Button variant="outline" size="sm">
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                          <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
-                            <X className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                        <div className="flex items-center space-x-2">
-                          <PawPrint className="h-4 w-4 text-gray-500" />
-                          <div>
-                            <p className="font-medium">{appointment.animal}</p>
-                            <p className="text-gray-600">Animal</p>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center space-x-2">
-                          <User className="h-4 w-4 text-gray-500" />
-                          <div>
-                            <p className="font-medium">{appointment.owner}</p>
-                            <p className="text-gray-600">Tutor</p>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center space-x-2">
-                          <Stethoscope className="h-4 w-4 text-gray-500" />
-                          <div>
-                            <p className="font-medium">{appointment.veterinarian}</p>
-                            <p className="text-gray-600">Veterinário</p>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {appointment.notes && (
-                        <div className="mt-3 p-2 bg-gray-50 rounded text-sm">
-                          <p className="text-gray-700">{appointment.notes}</p>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <Calendar className="mx-auto h-12 w-12 text-gray-400" />
-                  <h3 className="mt-2 text-sm font-medium text-gray-900">Nenhuma consulta agendada</h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Não há consultas para {formatDate(selectedDate)}.
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+      {formOpen && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{formData ? 'Editar consulta' : 'Nova consulta'}</CardTitle>
+            <CardDescription>
+              {formData ? 'Atualize os dados da consulta selecionada.' : 'Preencha os dados para registrar uma nova consulta.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AppointmentForm onCancel={closeForm} onSaved={handleSaved} initialData={formData} />
+          </CardContent>
+        </Card>
+      )}
 
-        <TabsContent value="calendar" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Visualização do Calendário</CardTitle>
-              <CardDescription>
-                Calendário em desenvolvimento...
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-gray-500 text-center py-8">
-                Componente de calendário será implementado aqui.
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
+      <div className="grid gap-6 lg:grid-cols-[320px,1fr]">
+        
 
-        <TabsContent value="all" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Todas as Consultas</CardTitle>
-              <CardDescription>
-                {filteredAppointments.length} consulta(s) encontrada(s)
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {filteredAppointments.map((appointment) => (
-                  <div key={appointment.id} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <span className="font-semibold">{formatDate(appointment.date)} - {formatTime(appointment.time)}</span>
-                        <Badge className={getStatusColor(appointment.status)}>
-                          {appointment.status}
-                        </Badge>
-                        <Badge variant="outline" className={getTypeColor(appointment.type)}>
-                          {appointment.type}
-                        </Badge>
-                      </div>
-                      <div className="flex space-x-2">
-                        <Button variant="outline" size="sm">
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm">
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                      <p><span className="font-medium">Animal:</span> {appointment.animal}</p>
-                      <p><span className="font-medium">Tutor:</span> {appointment.owner}</p>
-                      <p><span className="font-medium">Veterinário:</span> {appointment.veterinarian}</p>
-                    </div>
-                  </div>
+        <Card className="flex flex-col">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Lista de Consultas
+            </CardTitle>
+            <CardDescription>{appointmentsCountLabel}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading && (
+              <div className="space-y-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={`sk-${i}`} className="h-8 w-full bg-gray-100 rounded animate-pulse" />
                 ))}
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+            )}
+
+            {!loading && filteredAppointments.length === 0 && (
+              <div className="text-center py-12 text-gray-500">
+                Nenhuma consulta encontrada.
+              </div>
+            )}
+
+            {!loading && filteredAppointments.length > 0 && (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Data/Horario</TableHead>
+                      <TableHead>Animal</TableHead>
+                      <TableHead>Tutor</TableHead>
+                      <TableHead>Veterinário</TableHead>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredAppointments.map((appointment) => (
+                      <TableRow key={appointment.id}>
+                        <TableCell className="font-medium text-gray-900">{appointment.dateLabel} {appointment.timeLabel}</TableCell>
+                        <TableCell>{appointment.animalName}</TableCell>
+                        <TableCell>{appointment.tutorName || '-'}</TableCell>
+                        <TableCell>{appointment.veterinarianName}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={typeBadge(appointment.tipo)}>
+                            {appointment.tipo === 'EMERGENCIA' ? 'Emergência' : 'Rotina'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={statusBadge(appointment.status)}>
+                            {appointment.status.charAt(0) + appointment.status.slice(1).toLowerCase()}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button variant="outline" size="sm" onClick={() => setViewing(appointment)}>
+                              <Eye className="h-3 w-3 mr-1" /> Ver
+                            </Button>
+                            <Button variant="outline" size="sm" onClick={() => openEditForm(appointment)}>
+                              <Edit className="h-3 w-3 mr-1" /> Editar
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleCancelAppointment(appointment)}
+                              className="text-red-600 border-red-200 hover:bg-red-50"
+                            >
+                              <Trash className="h-3 w-3 mr-1" /> Excluir
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Dialog open={Boolean(viewing)} onOpenChange={(open) => !open && setViewing(null)}>
+        <DialogContent>
+          {viewing && (
+            <div className="space-y-4">
+              <DialogHeader>
+                <DialogTitle>Detalhes da consulta</DialogTitle>
+                <DialogDescription>
+                  {viewing.date ? format(viewing.date, "dd/MM/yyyy 'às' HH:mm") : '-'}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-3 text-sm text-gray-700">
+                <div>
+                  <p className="text-xs uppercase text-gray-500">Animal</p>
+                  <p className="font-medium">{viewing.animalName}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase text-gray-500">Tutor</p>
+                  <p className="font-medium">{viewing.tutorName || '-'}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase text-gray-500">Veterinário</p>
+                  <p className="font-medium">{viewing.veterinarianName}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Badge className={statusBadge(viewing.status)}>
+                    {viewing.status.charAt(0) + viewing.status.slice(1).toLowerCase()}
+                  </Badge>
+                  <Badge variant="outline" className={typeBadge(viewing.tipo)}>
+                    {viewing.tipo === 'EMERGENCIA' ? 'Emergência' : 'Rotina'}
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setViewing(null)}>
+                  <X className="h-4 w-4 mr-1" /> Fechar
+                </Button>
+                {/* Aplicar Vacina removido desta aba por regra de negócio */}
+                <Button variant="outline" onClick={() => {
+                  setViewing(null);
+                  openEditForm(viewing);
+                }}>
+                  <Edit className="h-4 w-4 mr-1" /> Editar
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de aplicaçAo de vacina a partir do agendamento */}
+      <Dialog open={applyOpen} onOpenChange={(open) => { setApplyOpen(open); if (!open) setApplyFor(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Aplicar vacina</DialogTitle>
+            <DialogDescription>
+              Registre uma aplicaçAo para {applyFor?.animalName} (#{applyFor?.animalId}).
+            </DialogDescription>
+          </DialogHeader>
+          <VaccineApplicationForm
+            initialAnimalId={applyFor?.animalId}
+            initialVeterinario={applyFor?.veterinarianName}
+            onCancel={() => { setApplyOpen(false); setApplyFor(null); }}
+            onSaved={() => { setApplyOpen(false); setApplyFor(null); }}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
 
 export default AppointmentsSection;
-

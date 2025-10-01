@@ -7,30 +7,9 @@ import Header from './components/layout/Header';
 import Dashboard from './components/common/Dashboard';
 import AnimalsSection from './components/animals/AnimalsSection';
 import AppointmentsSection from './components/appointments/AppointmentsSection';
-import VaccinesSection from './components/vaccines/VaccinesSection';
+import VaccinesSection from './components/vaccines/InventorySection';
+import SettingsSection from './components/settings/SettingsSection';
 import './App.css';
-
-// Componentes temporários para as outras seções
-const ClientsSection = () => (
-  <div className="p-6">
-    <h2 className="text-2xl font-bold mb-4">Gestão de Clientes</h2>
-    <p className="text-gray-600">Seção em desenvolvimento...</p>
-  </div>
-);
-
-const ReportsSection = () => (
-  <div className="p-6">
-    <h2 className="text-2xl font-bold mb-4">Relatórios</h2>
-    <p className="text-gray-600">Seção em desenvolvimento...</p>
-  </div>
-);
-
-const SettingsSection = () => (
-  <div className="p-6">
-    <h2 className="text-2xl font-bold mb-4">Configurações</h2>
-    <p className="text-gray-600">Seção em desenvolvimento...</p>
-  </div>
-);
 
 const MainApp = () => {
   const { isAuthenticated, loading } = useAuth();
@@ -49,15 +28,13 @@ const MainApp = () => {
     return <Login />;
   }
 
-  const getPageTitle = () => {
+    const getPageTitle = () => {
     switch (activeTab) {
       case 'dashboard': return 'Dashboard';
       case 'animals': return 'Prontuários de Animais';
       case 'appointments': return 'Agendamento de Consultas';
-      case 'vaccines': return 'Controle de Vacinas';
-      case 'clients': return 'Gestão de Clientes';
-      case 'reports': return 'Relatórios';
-      case 'settings': return 'Configurações';
+      case 'vaccines': return 'Estoque';
+      case 'settings': return 'Configura��es';
       default: return 'Dashboard';
     }
   };
@@ -68,8 +45,6 @@ const MainApp = () => {
       case 'animals': return <AnimalsSection />;
       case 'appointments': return <AppointmentsSection />;
       case 'vaccines': return <VaccinesSection />;
-      case 'clients': return <ClientsSection />;
-      case 'reports': return <ReportsSection />;
       case 'settings': return <SettingsSection />;
       default: return <Dashboard />;
     }
@@ -118,4 +93,9 @@ function App() {
 }
 
 export default App;
+
+
+
+
+
 

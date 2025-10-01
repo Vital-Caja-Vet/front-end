@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,25 +8,45 @@ import {
   Plus, 
   Eye, 
   Edit, 
+  Trash,
   PawPrint,
   Phone,
   Calendar,
-  Weight
+  Weight,
+  Stethoscope,
 } from 'lucide-react';
-import { mockAnimals } from '../../data/mockData';
+import { formatAgePt } from '@/lib/formatters';
+const normalizeAnimal = (a) => ({
+  id: a.id,
+  name: a.nome || a.name,
+  species: a.especie || a.species || '-',
+  breed: a.raca || a.breed || '-',
+  age: a.idade ?? a.age ?? '-',
+  weight: a.peso_atual ?? a.weight ?? '-',
+  gender: a.sexo || a.gender || '-',
+  color: a.cor || a.color || '-',
+  status: a.ativo === false ? 'Inativo' : 'Ativo',
+  owner: {
+    name: a.nome_tutor || a?.owner?.name || '-',
+    phone: a.telefone_tutor || a?.owner?.phone || '-',
+  },
+});
 
-const AnimalsList = ({ onSelectAnimal, onAddAnimal, onEditAnimal }) => {
+const AnimalsList = ({ onSelectAnimal, onAddAnimal, onEditAnimal, onDeleteAnimal, onAddConsulta, animals = [], loading = false }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [animals] = useState(mockAnimals);
 
-  const filteredAnimals = animals.filter(animal =>
-    animal.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    animal.owner.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    animal.species.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    animal.breed.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const normalized = useMemo(() => (animals || []).map(normalizeAnimal), [animals]);
+  const filteredAnimals = useMemo(() => normalized.filter((animal) => {
+    const query = (searchTerm || '').toLowerCase();
+    return (
+      (animal.name || '').toLowerCase().includes(query) ||
+      (animal?.owner?.name || '').toLowerCase().includes(query) ||
+      (animal.species || '').toLowerCase().includes(query) ||
+      (animal.breed || '').toLowerCase().includes(query)
+    );
+  }), [normalized, searchTerm]);
 
-  const getSpeciesIcon = (species) => {
+  const getSpeciesIcon = () => {
     return <PawPrint className="h-4 w-4" />;
   };
 
@@ -67,6 +87,33 @@ const AnimalsList = ({ onSelectAnimal, onAddAnimal, onEditAnimal }) => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {loading && (
+          <>
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Card key={`sk-${i}`} className="animate-pulse">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="h-4 w-40 bg-gray-200 rounded" />
+                    <div className="h-5 w-20 bg-gray-100 rounded" />
+                  </div>
+                  <div className="mt-2 h-3 w-32 bg-gray-100 rounded" />
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="space-y-2">
+                    {Array.from({ length: 3 }).map((__, j) => (
+                      <div key={j} className="h-3 w-full bg-gray-100 rounded" />
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <div className="h-8 w-24 bg-gray-100 rounded" />
+                    <div className="h-8 w-24 bg-gray-100 rounded" />
+                    <div className="h-8 w-24 bg-gray-100 rounded" />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </>
+        )}
         {filteredAnimals.map((animal) => (
           <Card key={animal.id} className="hover:shadow-lg transition-shadow">
             <CardHeader className="pb-3">
@@ -80,7 +127,7 @@ const AnimalsList = ({ onSelectAnimal, onAddAnimal, onEditAnimal }) => {
                 </Badge>
               </div>
               <CardDescription>
-                {animal.breed} • {animal.species}
+                {animal.breed} · {animal.species}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -93,12 +140,7 @@ const AnimalsList = ({ onSelectAnimal, onAddAnimal, onEditAnimal }) => {
                 <div className="flex items-center text-gray-600">
                   <Calendar className="mr-2 h-3 w-3" />
                   <span className="font-medium">Idade:</span>
-                  <span className="ml-1">{animal.age} anos</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <Weight className="mr-2 h-3 w-3" />
-                  <span className="font-medium">Peso:</span>
-                  <span className="ml-1">{animal.weight} kg</span>
+                  <span className="ml-1">{formatAgePt(animal.age)}</span>
                 </div>
               </div>
 
@@ -106,7 +148,10 @@ const AnimalsList = ({ onSelectAnimal, onAddAnimal, onEditAnimal }) => {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => onSelectAnimal(animal)}
+                  onClick={() => {
+                    const raw = (animals || []).find((a) => a.id === animal.id) || animal;
+                    onSelectAnimal(raw);
+                  }}
                   className="flex-1"
                 >
                   <Eye className="mr-1 h-3 w-3" />
@@ -115,11 +160,42 @@ const AnimalsList = ({ onSelectAnimal, onAddAnimal, onEditAnimal }) => {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => onEditAnimal(animal)}
-                  className="flex-1"
+                  onClick={() => {
+                    const raw = (animals || []).find((a) => a.id === animal.id) || animal;
+                    onEditAnimal(raw);
+                  }}
+                  className="flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={animal.status === 'Inativo'}
                 >
                   <Edit className="mr-1 h-3 w-3" />
                   Editar
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const raw = (animals || []).find((a) => a.id === animal.id) || animal;
+                    if (typeof onAddConsulta === 'function') onAddConsulta(raw);
+                  }}
+                  className="flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={animal.status === 'Inativo'}
+                >
+                  <Stethoscope className="mr-1 h-3 w-3" />
+                  Consulta
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (!window.confirm('Tem certeza que deseja excluir/inativar este animal?')) return;
+                    const raw = (animals || []).find((a) => a.id === animal.id) || animal;
+                    if (typeof onDeleteAnimal === 'function') onDeleteAnimal(raw);
+                  }}
+                  className="flex-1 text-red-600 border-red-300 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                  disabled={animal.status === 'Inativo'}
+                >
+                  <Trash className="mr-1 h-3 w-3" />
+                  Excluir
                 </Button>
               </div>
             </CardContent>
@@ -149,4 +225,5 @@ const AnimalsList = ({ onSelectAnimal, onAddAnimal, onEditAnimal }) => {
 };
 
 export default AnimalsList;
+
 

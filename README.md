@@ -1,10 +1,10 @@
-# 🐾 Vital Cajá Pet - Sistema Veterinário
+# 🐾 Vital Cajá Vet - Sistema Veterinário
 
 Sistema completo de gestão veterinária desenvolvido em React + Vite com autenticação JWT e dados mockados para desenvolvimento independente.
 
 ## 📋 Sobre o Projeto
 
-O **Vital Cajá Pet** é um sistema frontend completo para gestão de clínicas veterinárias, desenvolvido como parte de um projeto de microsserviços. Este frontend funciona de forma independente com dados mockados, permitindo desenvolvimento e demonstração sem necessidade de backend.
+O **Vital Cajá Vet** é um sistema frontend completo para gestão de clínicas veterinárias, desenvolvido como parte de um projeto de microsserviços. Este frontend funciona de forma independente com dados mockados, permitindo desenvolvimento e demonstração sem necessidade de backend.
 
 ### 🎯 Funcionalidades Principais
 

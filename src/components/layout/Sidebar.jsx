@@ -1,34 +1,28 @@
-import React from 'react';
+﻿import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { 
-  Home, 
-  Heart, 
-  Calendar, 
-  Syringe, 
-  Users, 
-  FileText, 
-  Settings, 
+import {
+  Home,
+  Heart,
+  Calendar,
+  Syringe,
+  Users,
+  FileText,
+  Settings,
   LogOut,
-  PawPrint
+  PawPrint,
 } from 'lucide-react';
 
 const Sidebar = ({ activeTab, setActiveTab }) => {
   const { user, logout } = useAuth();
 
   const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: Home, roles: ['admin', 'veterinario', 'atendente'] },
-    { id: 'animals', label: 'Prontuários', icon: PawPrint, roles: ['admin', 'veterinario', 'atendente'] },
-    { id: 'appointments', label: 'Consultas', icon: Calendar, roles: ['admin', 'veterinario', 'atendente'] },
-    { id: 'vaccines', label: 'Vacinas', icon: Syringe, roles: ['admin', 'veterinario'] },
-    { id: 'clients', label: 'Clientes', icon: Users, roles: ['admin', 'atendente'] },
-    { id: 'reports', label: 'Relatórios', icon: FileText, roles: ['admin'] },
-    { id: 'settings', label: 'Configurações', icon: Settings, roles: ['admin'] }
+    { id: 'dashboard', label: 'Dashboard', icon: Home },
+    { id: 'animals', label: 'Prontuários', icon: PawPrint },
+    { id: 'appointments', label: 'Consultas', icon: Calendar },
+    { id: 'vaccines', label: 'Estoque', icon: Syringe },
+    { id: 'settings', label: 'Configurações', icon: Settings },
   ];
-
-  const filteredMenuItems = menuItems.filter(item => 
-    item.roles.includes(user?.role)
-  );
 
   return (
     <div className="w-64 bg-white shadow-lg h-full flex flex-col">
@@ -36,7 +30,7 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
         <div className="flex items-center space-x-3">
           <Heart className="h-8 w-8 text-green-600" />
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Vital Cajá Pet</h1>
+            <h1 className="text-xl font-bold text-gray-900">Vital Caja Vet</h1>
             <p className="text-sm text-gray-600">Sistema Veterinário</p>
           </div>
         </div>
@@ -53,15 +47,15 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
         </div>
 
         <nav className="space-y-2">
-          {filteredMenuItems.map((item) => {
+          {menuItems.map((item) => {
             const Icon = item.icon;
             return (
               <Button
                 key={item.id}
-                variant={activeTab === item.id ? "default" : "ghost"}
+                variant={activeTab === item.id ? 'default' : 'ghost'}
                 className={`w-full justify-start ${
-                  activeTab === item.id 
-                    ? 'bg-green-600 text-white hover:bg-green-700' 
+                  activeTab === item.id
+                    ? 'bg-green-600 text-white hover:bg-green-700'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
                 onClick={() => setActiveTab(item.id)}
@@ -89,4 +83,6 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
 };
 
 export default Sidebar;
+
+
 

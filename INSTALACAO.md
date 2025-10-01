@@ -1,4 +1,4 @@
-# 🛠️ Guia de Instalação - Vital Cajá Pet
+# 🛠️ Guia de Instalação - Vital Cajá Vet
 
 ## Pré-requisitos
 
@@ -137,7 +137,7 @@ Crie um arquivo `.env` na raiz do projeto:
 REACT_APP_API_URL=http://localhost:3000/api
 
 # Outras configurações
-REACT_APP_APP_NAME=Vital Cajá Pet
+REACT_APP_APP_NAME=Vital Cajá Vet
 ```
 
 ### Configuração do Editor

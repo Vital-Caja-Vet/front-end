@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 
@@ -14,7 +14,7 @@ const ProtectedRoute = ({ children, requiredRole = null }) => {
   }
 
   if (!isAuthenticated()) {
-    return null; // O App.jsx vai redirecionar para login
+    return null;
   }
 
   if (requiredRole && !hasRole(requiredRole)) {
@@ -32,4 +32,6 @@ const ProtectedRoute = ({ children, requiredRole = null }) => {
 };
 
 export default ProtectedRoute;
+
+
 
