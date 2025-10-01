@@ -1,0 +1,14 @@
+{
+  "name": "Vital Caja Vet",
+  "short_name": "VitalCaja",
+  "icons": [
+    {
+      "src": "/branding/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#047857",
+  "background_color": "#ffffff",
+  "display": "standalone"
+}

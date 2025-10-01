@@ -1,4 +1,4 @@
-﻿import React from 'react';
+﻿import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,12 +9,14 @@ import {
   Users,
   FileText,
   Settings,
-  LogOut,
   PawPrint,
 } from 'lucide-react';
 
+const BRAND_LOGO_SRC = '/branding/logo.png';
+
 const Sidebar = ({ activeTab, setActiveTab }) => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const [hasBrandLogo, setHasBrandLogo] = useState(true);
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home },
@@ -28,7 +30,16 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
     <div className="w-64 bg-white shadow-lg h-full flex flex-col">
       <div className="p-6 border-b">
         <div className="flex items-center space-x-3">
-          <Heart className="h-8 w-8 text-green-600" />
+          {hasBrandLogo ? (
+            <img
+              src={BRAND_LOGO_SRC}
+              alt="Vital Caja Vet"
+              className="h-10 w-10 object-contain drop-shadow-sm"
+              onError={() => setHasBrandLogo(false)}
+            />
+          ) : (
+            <Heart className="h-8 w-8 text-green-600" />
+          )}
           <div>
             <h1 className="text-xl font-bold text-gray-900">Vital Caja Vet</h1>
             <p className="text-sm text-gray-600">Sistema Veterinário</p>
@@ -66,17 +77,6 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
             );
           })}
         </nav>
-      </div>
-
-      <div className="p-4 border-t">
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700"
-          onClick={logout}
-        >
-          <LogOut className="mr-3 h-4 w-4" />
-          Sair
-        </Button>
       </div>
     </div>
   );

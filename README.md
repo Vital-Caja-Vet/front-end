@@ -245,6 +245,18 @@ Este projeto é parte de um trabalho acadêmico sobre microsserviços.
 
 Para dúvidas ou sugestões sobre o projeto, entre em contato através dos canais apropriados da instituição.
 
+## Personalização da marca
+
+### Onde colocar o arquivo
+- `public/branding/logo.png` - PNG quadrado (recomendado 512x512 com fundo transparente) usado no login, favicon e atalhos em dispositivos.
+
+### Como preparar rapidamente
+1. Exporte a logo quadrada em PNG (ideal >=512x512).
+2. Salve como `logo.png` dentro de `public/branding/`.
+3. Reinicie o servidor (`pnpm run dev` ou `npm run dev`) para que o Vite recarregue a imagem.
+
+O mesmo arquivo será utilizado automaticamente na tela de login, favicons e manifesto PWA.
+
 ---
 
 **Desenvolvido com ❤️ para a disciplina de Microsserviços**
