@@ -67,7 +67,6 @@ const AnimalsSection = () => {
       const text = (msg || '').toLowerCase();
       if (text.includes('inativ')) {
         setAnimals((prev) => prev.map((a) => (a.id === animal.id ? { ...a, ativo: false } : a)));
-        // Recarrega da API para refletir a nova lgica do backend
         await load();
       } else {
         setAnimals((prev) => prev.filter((a) => a.id !== animal.id));
@@ -78,7 +77,7 @@ const AnimalsSection = () => {
       try { 
         alert(msg); 
       } catch (error) {
-        console.error('Error displaying alert:', error);
+        console.error('Erro ao exibir alerta:', error);
       }
     }
   };

@@ -48,7 +48,7 @@ const SystemResetCard = () => {
     event.preventDefault();
     if (processing) return;
     if (password.trim() !== ADMIN_PASSWORD) {
-      setError('Senha invÃ¡lida.');
+      setError('Senha inválida.');
       return;
     }
 

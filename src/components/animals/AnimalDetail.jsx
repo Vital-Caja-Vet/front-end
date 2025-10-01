@@ -12,7 +12,7 @@ import { VacinasService } from '@/services/msVacinas';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import VaccineApplicationForm from '@/components/vaccines/VaccineApplicationForm';
 
-const AnimalDetail = ({ animal, onBack, onEdit, onAddConsulta }) => {
+const AnimalDetail = ({ animal, onBack }) => {
   const data = animal ?? {};
 
   const formatDate = (value) => {
@@ -29,7 +29,6 @@ const AnimalDetail = ({ animal, onBack, onEdit, onAddConsulta }) => {
     species: data.especie || data.species || '-',
     gender: data.sexo || data.gender || '-',
     age: data.idade ?? data.age ?? '-',
-    // Peso removido da visão geral; será mostrado apenas no histórico de consultas
     color: data.cor || data.color || '-',
     status: data.ativo === false ? 'Inativo' : 'Ativo',
     registrationDate: data.data_cadastro || data.registrationDate || null,
@@ -123,7 +122,6 @@ const AnimalDetail = ({ animal, onBack, onEdit, onAddConsulta }) => {
             <X className="h-4 w-4" />
           </Button>
         </div>
-        {/* Exibe automaticamente ajustada à tela (sem botões extras) */}
         <img src={previewUrl} alt="Preview" className="block max-w-[95vw] max-h-[95vh] object-contain" onClick={(e) => e.stopPropagation()} />
       </div>
     ) : null
@@ -139,7 +137,6 @@ const AnimalDetail = ({ animal, onBack, onEdit, onAddConsulta }) => {
             <p className="text-gray-600">{details.breed} | {details.species}</p>
           </div>
         </div>
-        {/* Botões removidos a pedido: sem Editar e sem Nova Consulta nesta tela */}
       </div>
 
       <Tabs defaultValue="info" className="space-y-4">

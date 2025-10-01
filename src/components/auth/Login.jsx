@@ -127,9 +127,9 @@ const Login = () => {
             ) : (
               <Heart className="h-12 w-12 text-green-600 mb-2" />
             )}
-            <h1 className="text-3xl font-bold text-gray-900">Vital Caja Vet</h1>
+            <h1 className="text-3xl font-bold text-gray-900">Vital Cajá Vet</h1>
           </div>
-          <p className="text-gray-600">Sistema de Gestão Veterinária</p>
+          <p className="text-gray-600">Sistema de Gestão Veterinária de Cajazeiras</p>
         </div>
 
         {mode === 'login' && (

@@ -25,6 +25,4 @@ export const MS_AGENDAMENTO_AUTH_SCHEME = envVal(import.meta.env.VITE_MS_AGENDAM
 export const MS_VACINAS_AUTH_HEADER = envVal(import.meta.env.VITE_MS_VACINAS_AUTH_HEADER, GLOBAL_MS_AUTH_HEADER);
 export const MS_VACINAS_AUTH_SCHEME = envVal(import.meta.env.VITE_MS_VACINAS_AUTH_SCHEME, GLOBAL_MS_AUTH_SCHEME);
 
-// Optional extra query params for listing animais (e.g., include inactive with history)
-// Example: VITE_MS_PRONTUARIO_ANIMAIS_LIST_PARAMS="include_inactive_with_history=true"
 export const MS_PRONTUARIO_ANIMAIS_LIST_PARAMS = envVal(import.meta.env.VITE_MS_PRONTUARIO_ANIMAIS_LIST_PARAMS, '');

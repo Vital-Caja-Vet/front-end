@@ -317,34 +317,6 @@ const ConsultaForm = ({ animal, onCancel, onSaved }) => {
                     </div>
                   )}
 
-                  {false && (<select
-                    className="border rounded px-2 py-1 text-sm w-full mt-2"
-                    value={form.agendamento_id || ''}
-                    onChange={(e) => setForm({ ...form, agendamento_id: e.target.value ? Number(e.target.value) : undefined })}
-                  >
-                    <option value="" disabled>Selecione um agendamento</option>
-                    <option value="">Não vincular</option>
-                    {(() => {
-                      const term = (apptQuery || '').toLowerCase();
-                      const list = (appointments || []).filter((a) => (a.status || 'AGENDADA') !== 'CANCELADA');
-                      const filtered = term
-                        ? list.filter((a) => {
-                          const d = a.dataHora ? parseISO(a.dataHora) : null;
-                          const when = d ? `${format(d, 'dd/MM/yyyy')} ${format(d, 'HH:mm')}` : '-';
-                          const status = (a.status || 'AGENDADA');
-                          const blob = [`#${a.id}`, when, status].join(' ').toLowerCase();
-                          return blob.includes(term);
-                        })
-                        : list;
-                      return filtered.map((a) => {
-                        const d = a.dataHora ? parseISO(a.dataHora) : null;
-                        const when = d ? `${format(d, 'dd/MM/yyyy')} | ${format(d, 'HH:mm')}` : '-';
-                        const status = (a.status || 'AGENDADA');
-                        const label = `#${a.id} - ${when} - ${status.charAt(0) + status.slice(1).toLowerCase()}`;
-                        return (<option key={a.id} value={a.id}>{label}</option>);
-                      });
-                    })()}
-                  </select>)}
                   {!form.agendamento_id && (
                     <p className="text-xs text-gray-500 mt-1">Nenhum agendamento selecionado</p>
                   )}

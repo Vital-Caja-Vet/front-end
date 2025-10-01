@@ -34,7 +34,7 @@ const MainApp = () => {
       case 'animals': return 'Prontuários de Animais';
       case 'appointments': return 'Agendamento de Consultas';
       case 'vaccines': return 'Estoque';
-      case 'settings': return 'Configura��es';
+      case 'settings': return 'Configurações';
       default: return 'Dashboard';
     }
   };
@@ -52,14 +52,12 @@ const MainApp = () => {
 
   return (
     <div className="flex h-screen bg-gray-100">
-      {/* Sidebar */}
       <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} 
                       fixed inset-y-0 left-0 z-50 lg:relative lg:translate-x-0 
                       transition-transform duration-300 ease-in-out`}>
         <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
       </div>
 
-      {/* Overlay para mobile */}
       {sidebarOpen && (
         <div 
           className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
@@ -67,7 +65,6 @@ const MainApp = () => {
         />
       )}
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header 
           title={getPageTitle()} 
@@ -93,9 +90,3 @@ function App() {
 }
 
 export default App;
-
-
-
-
-
-

@@ -188,7 +188,6 @@ const Dashboard = () => {
         </p>
       </div>
 
-      {/* Estatísticas */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {stats.map((stat, index) => {
           const Icon = stat.icon;
@@ -219,7 +218,6 @@ const Dashboard = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Consultas do Dia */}
         <Card>
           <CardHeader>
             <CardTitle>Consultas de Hoje</CardTitle>
@@ -261,7 +259,6 @@ const Dashboard = () => {
           </CardContent>
         </Card>
 
-        {/* Alertas e Notificações */}
         <Card>
           <CardHeader>
             <CardTitle>Alertas e Notificações</CardTitle>

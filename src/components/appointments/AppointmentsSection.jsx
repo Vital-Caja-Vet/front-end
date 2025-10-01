@@ -332,7 +332,6 @@ const AppointmentsSection = () => {
                 <Button variant="outline" onClick={() => setViewing(null)}>
                   <X className="h-4 w-4 mr-1" /> Fechar
                 </Button>
-                {/* Aplicar Vacina removido desta aba por regra de negócio */}
                 <Button variant="outline" onClick={() => {
                   setViewing(null);
                   openEditForm(viewing);
@@ -345,13 +344,12 @@ const AppointmentsSection = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Modal de aplicaçAo de vacina a partir do agendamento */}
       <Dialog open={applyOpen} onOpenChange={(open) => { setApplyOpen(open); if (!open) setApplyFor(null); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Aplicar vacina</DialogTitle>
             <DialogDescription>
-              Registre uma aplicaçAo para {applyFor?.animalName} (#{applyFor?.animalId}).
+              Registre uma aplicação para {applyFor?.animalName} (#{applyFor?.animalId}).
             </DialogDescription>
           </DialogHeader>
           <VaccineApplicationForm

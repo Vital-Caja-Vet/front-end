@@ -4,16 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
-// https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const envDir = path.resolve(__dirname);
   const env = loadEnv(mode, envDir, '');
   const AUTH_TARGET = (env.VITE_AUTH_API_URL || '').replace(/\/$/, '');
-  // Log minimal env info at startup to help diagnose .env loading
-  // eslint-disable-next-line no-console
   console.log('[vite] envDir =', envDir);
-  // eslint-disable-next-line no-console
   console.log('[vite] VITE_AUTH_API_URL =', env.VITE_AUTH_API_URL || '(empty)');
 
   return {
@@ -33,7 +29,6 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: AUTH_TARGET
         ? {
-            // Dev proxy to avoid CORS preflight issues with the auth service
             '/auth-api': {
               target: AUTH_TARGET,
               changeOrigin: true,

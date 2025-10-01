@@ -125,7 +125,6 @@ const AnimalForm = ({ animal = null, onCancel, onSaved }) => {
           <label className="block text-sm mb-1">Idade</label>
           <Input name="idade" value={form.idade} onChange={onChange} type="number" min="0" />
         </div>
-        {/* Peso removido do cadastro; será registrado apenas nas consultas */}
         <div>
           <label className="block text-sm mb-1">Cor</label>
           <Input name="cor" value={form.cor} onChange={onChange} />

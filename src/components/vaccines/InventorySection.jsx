@@ -397,7 +397,6 @@ const InventorySection = () => {
               <CardDescription>Histórico e rastreio de aplicações (quem, quando, quanto)</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Filtros */}
               <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
                 <div className="md:col-span-2">
                   <label className="block text-sm mb-1">Vacina</label>
@@ -522,7 +521,6 @@ const InventorySection = () => {
                 </Button>
               </div>
 
-              {/* KPIs */}
               {Array.isArray(apps) && (
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   {(() => {
@@ -549,7 +547,6 @@ const InventorySection = () => {
                 </div>
               )}
 
-              {/* Histórico detalhado */}
               <div className="overflow-x-auto">
                 {repLoading ? (
                   <div className="space-y-2">
@@ -601,7 +598,6 @@ const InventorySection = () => {
         </TabsContent>
       </Tabs>
 
-      {/* Dialog: Ver vacina */}
       <Dialog open={Boolean(viewing)} onOpenChange={(open) => { if (!open) setViewing(null); }}>
         <DialogContent>
           {viewing && (
@@ -632,7 +628,6 @@ const InventorySection = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog: Editar vacina (campos permitidos) */}
       <Dialog open={Boolean(editing)} onOpenChange={(open) => { if (!open) setEditing(null); }}>
         <DialogContent>
           {editing && (
@@ -705,7 +700,6 @@ const InventorySection = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog: Selecionar Vacina */}
       <Dialog open={vacPickerOpen} onOpenChange={(open) => setVacPickerOpen(open)}>
         <DialogContent>
           <div className="space-y-3">
@@ -751,7 +745,6 @@ const InventorySection = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog: Selecionar Veterinário */}
       <Dialog open={vetPickerOpen} onOpenChange={(open) => setVetPickerOpen(open)}>
         <DialogContent>
           <div className="space-y-3">
