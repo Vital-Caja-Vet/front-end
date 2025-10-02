@@ -181,7 +181,7 @@ const Dashboard = () => {
     <div className="space-y-6 max-w-7xl mx-auto">
       <div>
         <h2 className="text-3xl font-bold text-gray-900">
-          Bem-vindo, {user?.name}!
+          Bem-vindo(a), {user?.name}!
         </h2>
         <p className="text-gray-600 mt-1">
           Resumo das atividades com dados reais

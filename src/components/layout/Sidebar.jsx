@@ -49,7 +49,7 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
 
       <div className="flex-1 p-4">
         <div className="mb-6">
-          <p className="text-sm text-gray-600 mb-1">Bem-vindo,</p>
+          <p className="text-sm text-gray-600 mb-1">Bem-vindo(a),</p>
           <p className="font-semibold text-gray-900">{user?.name}</p>
           <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
           {user?.crv && (

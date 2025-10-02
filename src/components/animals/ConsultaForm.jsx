@@ -40,7 +40,6 @@ const ConsultaForm = ({ animal, onCancel, onSaved }) => {
   
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  // Prefill animal search input when opening from Animal details
   useEffect(() => {
     if (animal && (animal.nome || animal.name)) {
       const lbl = `${animal.nome || animal.name || ''} - ${animal.nome_tutor || ''}`.trim();

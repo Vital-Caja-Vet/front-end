@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Eye, EyeOff } from 'lucide-react';
 
 const ProfileDialog = ({ open, onOpenChange }) => {
   const { user, sendRecoveryEmail, validateRecoveryCode, recoveryPassword } = useAuth();
@@ -19,11 +20,13 @@ const ProfileDialog = ({ open, onOpenChange }) => {
     new_password: '',
     confirm_new_password: '',
   });
+  const [showResetPassword, setShowResetPassword] = useState({ new: false, confirm: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
   const resetFeedback = () => { setError(''); setSuccess(''); };
+  const toggleResetVisibility = (field) => () => setShowResetPassword((prev) => ({ ...prev, [field]: !prev[field] }));
 
   const handleSendRecoveryEmail = async (e) => {
     e?.preventDefault?.();
@@ -204,23 +207,53 @@ const ProfileDialog = ({ open, onOpenChange }) => {
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="prof_new">Nova senha</Label>
-                    <Input 
-                      id="prof_new" 
-                      type="password" 
-                      value={recovery.new_password} 
-                      onChange={(e) => setRecovery({ ...recovery, new_password: e.target.value })} 
-                      required 
-                    />
+                    <div className="relative">
+                      <Input 
+                        id="prof_new" 
+                        type={showResetPassword.new ? 'text' : 'password'} 
+                        value={recovery.new_password} 
+                        onChange={(e) => setRecovery({ ...recovery, new_password: e.target.value })} 
+                        required 
+                        className="pr-10" 
+                      />
+                      <button 
+                        type="button" 
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700" 
+                        onClick={toggleResetVisibility('new')} 
+                        aria-label={showResetPassword.new ? 'Ocultar senha' : 'Mostrar senha'} 
+                      >
+                        {showResetPassword.new ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="prof_conf">Confirmar nova senha</Label>
-                    <Input 
-                      id="prof_conf" 
-                      type="password" 
-                      value={recovery.confirm_new_password} 
-                      onChange={(e) => setRecovery({ ...recovery, confirm_new_password: e.target.value })} 
-                      required 
-                    />
+                    <div className="relative">
+                      <Input 
+                        id="prof_conf" 
+                        type={showResetPassword.confirm ? 'text' : 'password'} 
+                        value={recovery.confirm_new_password} 
+                        onChange={(e) => setRecovery({ ...recovery, confirm_new_password: e.target.value })} 
+                        required 
+                        className="pr-10" 
+                      />
+                      <button 
+                        type="button" 
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700" 
+                        onClick={toggleResetVisibility('confirm')} 
+                        aria-label={showResetPassword.confirm ? 'Ocultar senha' : 'Mostrar senha'} 
+                      >
+                        {showResetPassword.confirm ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                   {error && (
                     <Alert variant="destructive">

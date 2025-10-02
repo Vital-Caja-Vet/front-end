@@ -14,6 +14,10 @@ const Login = () => {
   const [loginField, setLoginField] = useState('');
   const [password, setPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [showRegisterConfirmPassword, setShowRegisterConfirmPassword] = useState(false);
+  const [showRecoveryNewPassword, setShowRecoveryNewPassword] = useState(false);
+  const [showRecoveryConfirmPassword, setShowRecoveryConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -264,23 +268,53 @@ const Login = () => {
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="reg_pass">Senha</Label>
-                    <Input
-                      id="reg_pass"
-                      type="password"
-                      value={reg.password}
-                      onChange={(e) => setReg({ ...reg, password: e.target.value })}
-                      required
-                    />
+                    <div className="relative">
+                      <Input
+                        id="reg_pass"
+                        type={showRegisterPassword ? 'text' : 'password'}
+                        value={reg.password}
+                        onChange={(e) => setReg({ ...reg, password: e.target.value })}
+                        required
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700"
+                        onClick={() => setShowRegisterPassword((prev) => !prev)}
+                        aria-label={showRegisterPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        {showRegisterPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="reg_conf">Confirmar senha</Label>
-                    <Input
-                      id="reg_conf"
-                      type="password"
-                      value={reg.confirm_password}
-                      onChange={(e) => setReg({ ...reg, confirm_password: e.target.value })}
-                      required
-                    />
+                    <div className="relative">
+                      <Input
+                        id="reg_conf"
+                        type={showRegisterConfirmPassword ? 'text' : 'password'}
+                        value={reg.confirm_password}
+                        onChange={(e) => setReg({ ...reg, confirm_password: e.target.value })}
+                        required
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700"
+                        onClick={() => setShowRegisterConfirmPassword((prev) => !prev)}
+                        aria-label={showRegisterConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        {showRegisterConfirmPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
                 {error && (
@@ -447,23 +481,53 @@ const Login = () => {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="new_pass">Nova senha</Label>
-                    <Input
-                      id="new_pass"
-                      type="password"
-                      value={recovery.new_password}
-                      onChange={(e) => setRecovery({ ...recovery, new_password: e.target.value })}
-                      required
-                    />
+                    <div className="relative">
+                      <Input
+                        id="new_pass"
+                        type={showRecoveryNewPassword ? 'text' : 'password'}
+                        value={recovery.new_password}
+                        onChange={(e) => setRecovery({ ...recovery, new_password: e.target.value })}
+                        required
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700"
+                        onClick={() => setShowRecoveryNewPassword((prev) => !prev)}
+                        aria-label={showRecoveryNewPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        {showRecoveryNewPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="conf_pass">Confirmar nova senha</Label>
-                    <Input
-                      id="conf_pass"
-                      type="password"
-                      value={recovery.confirm_new_password}
-                      onChange={(e) => setRecovery({ ...recovery, confirm_new_password: e.target.value })}
-                      required
-                    />
+                    <div className="relative">
+                      <Input
+                        id="conf_pass"
+                        type={showRecoveryConfirmPassword ? 'text' : 'password'}
+                        value={recovery.confirm_new_password}
+                        onChange={(e) => setRecovery({ ...recovery, confirm_new_password: e.target.value })}
+                        required
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700"
+                        onClick={() => setShowRecoveryConfirmPassword((prev) => !prev)}
+                        aria-label={showRecoveryConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        {showRecoveryConfirmPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                   {error && (
                     <Alert variant="destructive">

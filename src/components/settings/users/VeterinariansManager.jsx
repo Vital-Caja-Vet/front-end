@@ -3,6 +3,7 @@ import { AgendamentoService } from '@/services/msAgendamento';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -10,7 +11,12 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Plus, Edit, Trash, Search, RefreshCcw, UserMinus, UserPlus } from 'lucide-react';
 
-const emptyForm = { nome: '', cpf: '', especialidade: '', ativo: true };
+const emptyForm = { nome: '', cpf: '', especialidade: '', sexo: '', ativo: true };
+
+const SEXO_OPTIONS = [
+  { value: 'MASCULINO', label: 'Masculino' },
+  { value: 'FEMININO', label: 'Feminino' },
+];
 
 const formatDateTime = (v) => {
   try {
@@ -19,6 +25,14 @@ const formatDateTime = (v) => {
   } catch {
     return '-';
   }
+};
+
+const formatSexo = (value) => {
+  if (!value) return '-';
+  const upper = String(value).toUpperCase();
+  if (upper === 'MASCULINO') return 'Masculino';
+  if (upper === 'FEMININO') return 'Feminino';
+  return value;
 };
 
 const statusBadgeClass = (ativo) => (ativo === false ? 'bg-gray-100 text-gray-800' : 'bg-green-100 text-green-800');
@@ -32,7 +46,7 @@ const VeterinariansManager = () => {
   const [listError, setListError] = useState('');
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() => ({ ...emptyForm }));
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [editing, setEditing] = useState(null);
@@ -86,18 +100,24 @@ const VeterinariansManager = () => {
 
   const resetDialogState = () => {
     setEditing(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm });
     setFormError('');
     setDialogOpen(false);
   };
 
   const handleDialogOpen = (open) => { if (!open) resetDialogState(); else setDialogOpen(true); };
 
-  const handleNew = () => { setEditing(null); setForm(emptyForm); setDialogOpen(true); };
+  const handleNew = () => { setEditing(null); setForm({ ...emptyForm }); setDialogOpen(true); };
 
   const handleEdit = (vet) => {
     setEditing(vet);
-    setForm({ nome: vet?.nome || '', cpf: vet?.cpf || '', especialidade: vet?.especialidade || '', ativo: vet?.ativo !== false });
+    setForm({
+      nome: vet?.nome || '',
+      cpf: vet?.cpf || '',
+      especialidade: vet?.especialidade || '',
+      sexo: vet?.sexo || '',
+      ativo: vet?.ativo !== false,
+    });
     setDialogOpen(true);
   };
 
@@ -111,6 +131,7 @@ const VeterinariansManager = () => {
         nome: vet.nome,
         cpf: vet.cpf,
         especialidade: vet.especialidade,
+        sexo: vet.sexo,
         ativo: !(vet.ativo !== false),
       });
       const action = vet?.ativo === false ? 'ativado' : 'desativado';
@@ -148,12 +169,19 @@ const VeterinariansManager = () => {
     setFormError('');
     setMessage('');
     try {
-      const payload = { nome: form.nome?.trim(), cpf: form.cpf?.trim(), especialidade: form.especialidade?.trim() || undefined, ativo: !!form.ativo };
-      if (!payload.nome || !payload.cpf) {
-        setFormError('Preencha nome e CPF.');
+      const payload = {
+        nome: form.nome?.trim(),
+        cpf: form.cpf?.trim(),
+        especialidade: form.especialidade?.trim(),
+        sexo: form.sexo ? String(form.sexo).toUpperCase() : '',
+        ativo: !!form.ativo,
+      };
+      if (!payload.nome || !payload.cpf || !payload.especialidade || !payload.sexo) {
+        setFormError('Preencha nome, CPF, sexo e especialidade.');
         setSaving(false);
         return;
       }
+
       if (editing?.id) {
         await AgendamentoService.atualizarVeterinario(editing.id, payload);
         setMessage('Veterinário atualizado com sucesso.');
@@ -221,6 +249,7 @@ const VeterinariansManager = () => {
               <TableRow>
                 <TableHead>Nome</TableHead>
                 <TableHead>CPF</TableHead>
+                <TableHead>Sexo</TableHead>
                 <TableHead>Especialidade</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Atualizado</TableHead>
@@ -235,6 +264,7 @@ const VeterinariansManager = () => {
                     <div className="text-xs text-gray-500">ID #{vet.id}</div>
                   </TableCell>
                   <TableCell>{vet.cpf || '-'}</TableCell>
+                  <TableCell>{formatSexo(vet.sexo)}</TableCell>
                   <TableCell>{vet.especialidade || '-'}</TableCell>
                   <TableCell>
                     <Badge className={statusBadgeClass(vet.ativo)}>
@@ -297,8 +327,23 @@ const VeterinariansManager = () => {
                 <Input id="vet-cpf" value={form.cpf} onChange={(e) => setForm((prev) => ({ ...prev, cpf: e.target.value }))} required />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="vet-especialidade">Especialidade (opcional)</Label>
-                <Input id="vet-especialidade" value={form.especialidade} onChange={(e) => setForm((prev) => ({ ...prev, especialidade: e.target.value }))} />
+                <Label htmlFor="vet-sexo">Sexo</Label>
+                <Select value={form.sexo || ''} onValueChange={(value) => setForm((prev) => ({ ...prev, sexo: value }))}>
+                  <SelectTrigger id="vet-sexo">
+                    <SelectValue placeholder="Selecione o sexo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SEXO_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="vet-especialidade">Especialidade</Label>
+                <Input id="vet-especialidade" value={form.especialidade} onChange={(e) => setForm((prev) => ({ ...prev, especialidade: e.target.value }))} required />
               </div>
               <div className="flex items-center justify-between rounded-md border p-3">
                 <div>
