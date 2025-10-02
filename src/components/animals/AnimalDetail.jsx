@@ -256,10 +256,9 @@ const AnimalDetail = ({ animal, onBack }) => {
       </Tabs>
 
       <Dialog open={applyOpen} onOpenChange={setApplyOpen}>
-        <DialogContent>
+        <DialogContent className="w-[min(95vw,1100px)] sm:max-w-4xl lg:max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Aplicar vacina</DialogTitle>
-            <DialogDescription>Registre uma aplicação para {basic.name} (#{basic.id}).</DialogDescription>
           </DialogHeader>
           <VaccineApplicationForm
             initialAnimalId={basic.id}

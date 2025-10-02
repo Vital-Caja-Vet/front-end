@@ -345,11 +345,10 @@ const AppointmentsSection = () => {
       </Dialog>
 
       <Dialog open={applyOpen} onOpenChange={(open) => { setApplyOpen(open); if (!open) setApplyFor(null); }}>
-        <DialogContent>
+        <DialogContent className="w-[min(95vw,1100px)] sm:max-w-4xl lg:max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Aplicar vacina</DialogTitle>
             <DialogDescription>
-              Registre uma aplicação para {applyFor?.animalName} (#{applyFor?.animalId}).
             </DialogDescription>
           </DialogHeader>
           <VaccineApplicationForm

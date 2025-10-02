@@ -22,6 +22,10 @@ const VaccineApplicationForm = ({ onCancel, onSaved, initialAnimalId = '', initi
   const [animalQuery, setAnimalQuery] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [animalInlineOpen, setAnimalInlineOpen] = useState(false);
+  const animalFixed = useMemo(() => {
+    const value = initialAnimalId ?? '';
+    return String(value).trim() !== '';
+  }, [initialAnimalId]);
 
   const [veterinarios, setVeterinarios] = useState([]);
   const [vetQuery, setVetQuery] = useState(initialVeterinario || '');
@@ -43,10 +47,19 @@ const VaccineApplicationForm = ({ onCancel, onSaved, initialAnimalId = '', initi
   }, []);
 
   useEffect(() => {
+    if (animalFixed) {
+      setAnimalInlineOpen(false);
+      return;
+    }
     const hasText = Boolean((animalQuery || '').trim());
     setAnimalInlineOpen(hasText);
     if (!hasText) setAnimalId('');
-  }, [animalQuery]);
+  }, [animalQuery, animalFixed]);
+  useEffect(() => {
+    if (animalFixed) {
+      setPickerOpen(false);
+    }
+  }, [animalFixed]);
   useEffect(() => {
     const hasText = Boolean((vetQuery || '').trim());
     setVetInlineOpen(hasText);
@@ -96,6 +109,17 @@ const VaccineApplicationForm = ({ onCancel, onSaved, initialAnimalId = '', initi
       if (label && animalQuery !== label) setAnimalQuery(label);
     }
   }, [animals, animal_id, animalQuery]);
+
+  const selectedAnimalLabel = useMemo(() => {
+    const current = (animalQuery || '').trim();
+    if (current) return current;
+    if (!animal_id) return '';
+    const found = (animals || []).find((a) => String(a.id) === String(animal_id));
+    if (found) {
+      return `${found.nome || found.name} - ${found.nome_tutor || ''}`.trim();
+    }
+    return `#${animal_id}`;
+  }, [animalQuery, animals, animal_id]);
 
   const veterinarianOptions = useMemo(() => {
     const list = (veterinarios || []).map((v) => {
@@ -166,40 +190,47 @@ const VaccineApplicationForm = ({ onCancel, onSaved, initialAnimalId = '', initi
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-1 relative">
-          <label className="block text-sm">Animal*</label>
-          <div className="relative flex items-center gap-2">
-            <Input
-              placeholder="Buscar por nome do animal ou tutor"
-              value={animalQuery}
-              onChange={(e) => { setAnimalQuery(e.target.value); }}
-              className="flex-1"
-              required
-            />
-            <Button type="button" variant="outline" onClick={() => setPickerOpen(true)}>
-              <Search className="h-4 w-4 mr-1" /> Pesquisar
-            </Button>
-          </div>
-          {animalInlineOpen && (animalQuery || '').trim() && (
-            <div className="absolute z-20 mt-1 w-[calc(100%-3rem)] bg-white border rounded shadow max-h-64 overflow-auto">
-              {animalOptions.length === 0 ? (
-                <div className="px-2 py-2 text-sm text-gray-500">Nenhum animal encontrado</div>
-              ) : (
-                animalOptions.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => { setAnimalId(String(opt.id)); setAnimalQuery(opt.label); setAnimalInlineOpen(false); }}
-                    className="w-full text-left px-2 py-2 hover:bg-gray-50 text-sm"
-                  >
-                    {opt.label}
-                  </button>
-                ))
-              )}
-            </div>
-          )}
+      {animalFixed && (
+        <div className="text-sm text-gray-600">
+          Aplicando para: <span className="font-medium">{selectedAnimalLabel}</span>
         </div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {!animalFixed && (
+          <div className="space-y-1 relative">
+            <label className="block text-sm">Animal*</label>
+            <div className="relative flex items-center gap-2">
+              <Input
+                placeholder="Buscar por nome do animal ou tutor"
+                value={animalQuery}
+                onChange={(e) => { setAnimalQuery(e.target.value); }}
+                className="flex-1"
+                required
+              />
+              <Button type="button" variant="outline" onClick={() => setPickerOpen(true)}>
+                <Search className="h-4 w-4 mr-1" /> Pesquisar
+              </Button>
+            </div>
+            {animalInlineOpen && (animalQuery || '').trim() && (
+              <div className="absolute z-20 mt-1 w-[calc(100%-3rem)] bg-white border rounded shadow max-h-64 overflow-auto">
+                {animalOptions.length === 0 ? (
+                  <div className="px-2 py-2 text-sm text-gray-500">Nenhum animal encontrado</div>
+                ) : (
+                  animalOptions.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => { setAnimalId(String(opt.id)); setAnimalQuery(opt.label); setAnimalInlineOpen(false); }}
+                      className="w-full text-left px-2 py-2 hover:bg-gray-50 text-sm"
+                    >
+                      {opt.label}
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <div className="relative">
           <label className="block text-sm mb-1">Vacina*</label>
           <select className="w-full border rounded px-3 py-2" value={vacina_id} onChange={(e) => setVacinaId(e.target.value)} required>
@@ -271,7 +302,7 @@ const VaccineApplicationForm = ({ onCancel, onSaved, initialAnimalId = '', initi
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
       </div>
-      {pickerOpen && (
+      {!animalFixed && pickerOpen && (
         <div className="fixed inset-0 z-50 bg-black/50" onClick={() => setPickerOpen(false)}>
           <div
             className="absolute inset-0 md:inset-auto md:top-20 md:bottom-20 md:left-1/2 md:-translate-x-1/2 md:w-[720px] bg-white md:rounded shadow-lg overflow-hidden"

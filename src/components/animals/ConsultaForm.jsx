@@ -65,7 +65,7 @@ const ConsultaForm = ({ animal, onCancel, onSaved }) => {
   }, [lockedAnimal, animal?.id]);
 
   const openAnimalPicker = async () => {
-    if (lockedAnimal) return; // quando aberto a partir do prontuário, não permitir troca
+    if (lockedAnimal) return;
     setPickerOpen(true);
     if (!animals || animals.length === 0 || animalsError) {
       try {
