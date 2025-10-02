@@ -22,6 +22,21 @@ const nowLocalDateTimeInput = () => {
   return local.toISOString().slice(0, 16);
 };
 
+
+const formatLocalDateTimeForPayload = (value) => {
+  if (!value) return "";
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(:\d{2})?$/.exec(value);
+  if (match) {
+    return `${match[1]}${match[2] || ":00"}`;
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}T${pad(parsed.getHours())}:${pad(parsed.getMinutes())}:${pad(parsed.getSeconds())}`;
+};
+
 const AppointmentForm = ({ onCancel, onSaved, initialData = null }) => {
   const isEditing = Boolean(initialData?.id);
 
@@ -151,7 +166,7 @@ const AppointmentForm = ({ onCancel, onSaved, initialData = null }) => {
       const payload = {
         animalId: Number(animalId),
         veterinarioId: Number(veterinarioId),
-        dataHora: new Date(dataHora).toISOString(),
+        dataHora: formatLocalDateTimeForPayload(dataHora),
         tipo,
       };
 

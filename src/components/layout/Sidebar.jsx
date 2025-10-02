@@ -20,9 +20,9 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home },
-    { id: 'animals', label: 'Prontuários', icon: PawPrint },
-    { id: 'appointments', label: 'Consultas', icon: Calendar },
-    { id: 'vaccines', label: 'Estoque', icon: Syringe },
+    { id: 'animals', label: 'Prontuários de Animais', icon: PawPrint },
+    { id: 'appointments', label: 'Agendar Consultas', icon: Calendar },
+    { id: 'vaccines', label: 'Estoque de Vacinas', icon: Syringe },
     { id: 'settings', label: 'Configurações', icon: Settings },
   ];
 
